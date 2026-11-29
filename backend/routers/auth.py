@@ -49,10 +49,10 @@ async def login(user: UserLogin, db: AsyncSession = Depends(get_db)):
     
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
-        data={"sub": db_user.user_id},
+        data={"sub": str(db_user.user_id)},
         expires_delta=access_token_expires
     )
-    
+        
     return {"access_token": access_token, "token_type": "bearer"}
 
 @router.get("/me", response_model=UserResponse)

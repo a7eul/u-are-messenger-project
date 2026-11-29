@@ -38,14 +38,21 @@ async def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
+        print(f"Получен токен: {credentials.credentials[:50]}...")
         payload = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM])
-        user_id: int = payload.get("sub")
+        print(f"Payload: {payload}")
+        user_id = payload.get("sub")
+        print(f"User ID из токена: {user_id} (тип: {type(user_id)})")
         if user_id is None:
             raise credentials_exception
-    except JWTError:
+        user_id = int(user_id)
+    except JWTError as e:
+        print(f"JWT Error: {e}")
         raise credentials_exception
     
     user = await db.get(User, user_id)
     if user is None:
+        print(f"Пользователь с id {user_id} не найден в БД")
         raise credentials_exception
+    print(f"Найден пользователь: {user.username}")
     return user

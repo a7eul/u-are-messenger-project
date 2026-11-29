@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from database import engine, Base
-from routers import auth, users, chats
+from routers import auth, users, chats, messages
 
 app = FastAPI(title="u&are API")
 
@@ -21,3 +21,4 @@ async def startup():
 app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(chats.router)
+app.include_router(messages.router)

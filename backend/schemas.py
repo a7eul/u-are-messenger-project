@@ -57,3 +57,20 @@ class ChatPrivateCreate(BaseModel):
 class ChatGroupCreate(BaseModel):
     title: str
     user_ids: List[int]
+
+class MessageCreate(BaseModel):
+    content: str
+    reply_to_id: Optional[int] = None
+
+class MessageResponse(BaseModel):
+    message_id: int
+    chat_id: int
+    sender_id: int
+    sender_name: str
+    content: str
+    reply_to_id: Optional[int]
+    created_at: datetime
+    is_deleted: bool
+    
+    class Config:
+        from_attributes = True
