@@ -22,6 +22,9 @@ function LockIcon() {
 
 function RegisterPage() {
   const navigate = useNavigate();
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  
   const [form, setForm] = useState({
     firstName: '',
     lastName: '',
@@ -37,10 +40,53 @@ function RegisterPage() {
     setForm({ ...form, [field]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.firstName || !form.email || !form.username || !form.password) return;
-    navigate('/login', { replace: true });
+    setError('');
+
+    if (!form.firstName || !form.email || !form.username || !form.password) {
+      setError('Заполните все обязательные поля');
+      return;
+    }
+    if (!form.year || !form.month || !form.day) {
+      setError('Укажите дату рождения');
+      return;
+    }
+
+    const birthDate = `${form.year}-${String(form.month).padStart(2, '0')}-${String(form.day).padStart(2, '0')}`;
+
+    setIsLoading(true);
+
+    try {
+      const payload = {
+        username: form.username,
+        password: form.password,
+        first_name: form.firstName,
+        last_name: form.lastName || null,
+        email: form.email,
+        birth_date: birthDate,
+      };
+
+      const response = await fetch('http://localhost:8000/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (response.ok) {
+        navigate('/login', { replace: true });
+      } else {
+        const errorData = await response.json();
+        setError(errorData.detail || 'Ошибка при регистрации');
+      }
+    } catch (err) {
+      setError('Ошибка сети. Проверьте, запущен ли сервер.');
+      console.error('Register error:', err);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const days = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -48,7 +94,7 @@ function RegisterPage() {
     'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
     'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
   ];
-  const years = Array.from({ length: 100 }, (_, i) => new Date().getFullYear() - i);
+  const years = Array.from({ length: 127 }, (_, i) => new Date().getFullYear() - i);
 
   return (
     <div className="register-page">
@@ -56,94 +102,114 @@ function RegisterPage() {
         <h1 className="register-title">Регистрация</h1>
 
         <form className="register-form" onSubmit={handleSubmit}>
-          {/* Имя */}
-          <label className="register-field">
-            <span className="register-label">
-              Имя <span className="required">*</span>
-            </span>
+          {error && (
+            <div style={{ color: '#e74c3c', marginBottom: '15px', textAlign: 'center', fontSize: '14px' }}>
+              {error}
+            </div>
+          )}
+
+          <div className="register-field">
             <input
               type="text"
               value={form.firstName}
               onChange={handleChange('firstName')}
               required
+              disabled={isLoading}
             />
-          </label>
+            {!form.firstName && (
+              <span className="register-placeholder">
+                Имя <span className="required">*</span>
+              </span>
+            )}
+          </div>
 
-          {/* Фамилия */}
-          <label className="register-field">
-            <span className="register-label">Фамилия</span>
+          <div className="register-field">
             <input
               type="text"
               value={form.lastName}
               onChange={handleChange('lastName')}
+              disabled={isLoading}
             />
-          </label>
+            {!form.lastName && (
+              <span className="register-placeholder">
+                Фамилия
+              </span>
+            )}
+          </div>
 
-          {/* E-mail */}
-          <label className="register-field">
-            <span className="register-label">
-              E-mail <span className="required">*</span>
-            </span>
+          <div className="register-field">
             <input
               type="email"
               value={form.email}
               onChange={handleChange('email')}
               required
+              disabled={isLoading}
             />
-          </label>
+            {!form.email && (
+              <span className="register-placeholder">
+                E-mail <span className="required">*</span>
+              </span>
+            )}
+          </div>
 
-          {/* Имя пользователя — с иконкой внутри */}
           <div className="register-field-icon">
             <span className="register-field-icon__icon">
               <UserIcon />
             </span>
             <input
               type="text"
-              placeholder="Имя пользователя *"
               value={form.username}
               onChange={handleChange('username')}
               required
+              disabled={isLoading}
             />
+            {!form.username && (
+              <span className="register-placeholder register-placeholder--with-icon">
+                Имя пользователя <span className="required">*</span>
+              </span>
+            )}
           </div>
 
-          {/* Пароль — с иконкой внутри */}
           <div className="register-field-icon">
             <span className="register-field-icon__icon">
               <LockIcon />
             </span>
             <input
               type="password"
-              placeholder="Пароль *"
               value={form.password}
               onChange={handleChange('password')}
               required
+              disabled={isLoading}
             />
+            {!form.password && (
+              <span className="register-placeholder register-placeholder--with-icon">
+                Пароль <span className="required">*</span>
+              </span>
+            )}
           </div>
 
-          {/* Дата рождения */}
           <div className="register-birthdate">
             <span className="register-birthdate-label">Дата рождения</span>
             <div className="register-birthdate-selects">
-              <select value={form.day} onChange={handleChange('day')}>
+              <select value={form.day} onChange={handleChange('day')} disabled={isLoading}>
                 <option value="">День</option>
                 {days.map(d => <option key={d} value={d}>{d}</option>)}
               </select>
-              <select value={form.month} onChange={handleChange('month')}>
+              <select value={form.month} onChange={handleChange('month')} disabled={isLoading}>
                 <option value="">Месяц</option>
                 {months.map((m, i) => <option key={i} value={i + 1}>{m}</option>)}
               </select>
-              <select value={form.year} onChange={handleChange('year')}>
+              <select value={form.year} onChange={handleChange('year')} disabled={isLoading}>
                 <option value="">Год</option>
                 {years.map(y => <option key={y} value={y}>{y}</option>)}
               </select>
             </div>
           </div>
 
-          <button type="submit" className="register-button">
-            Войти
+          <button type="submit" className="register-button" disabled={isLoading}>
+            {isLoading ? 'Регистрация...' : 'Зарегистрироваться'}
           </button>
 
-          {/* Ссылка на авторизацию */}
           <div className="register-login-link">
             Уже есть аккаунт? <Link to="/login">Войти</Link>
           </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import './LoginForm.css';
 
 function UserIcon() {
@@ -22,16 +23,61 @@ function LockIcon() {
 function LoginForm({ onLogin }) {
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!login || !password) return;
-    onLogin({ login, password });
+    setError('');
+
+    if (!login || !password) {
+      setError('Заполните все поля');
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const payload = {
+        username: login,
+        password: password,
+      };
+
+      const response = await fetch('http://localhost:8000/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        
+        localStorage.setItem('access_token', data.access_token);
+        
+        onLogin(data);
+      } else {
+        const errorData = await response.json();
+        setError(errorData.detail || 'Неверный логин или пароль');
+      }
+    } catch (err) {
+      setError('Ошибка сети. Проверьте, запущен ли сервер.');
+      console.error('Login error:', err);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
     <form className="login-form" onSubmit={handleSubmit}>
       <h2 className="login-title">Вход</h2>
+
+      {error && (
+        <div style={{ color: 'red', marginBottom: '10px', textAlign: 'center' }}>
+          {error}
+        </div>
+      )}
 
       <label className="login-field login-field--login">
         <span className="login-icon"><UserIcon /></span>
@@ -41,6 +87,7 @@ function LoginForm({ onLogin }) {
           value={login}
           onChange={(e) => setLogin(e.target.value)}
           autoComplete="username"
+          disabled={isLoading}
         />
       </label>
 
@@ -52,14 +99,16 @@ function LoginForm({ onLogin }) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
+          disabled={isLoading}
         />
       </label>
 
-      <button type="submit" className="login-button">
-        Войти
+      <button type="submit" className="login-button" disabled={isLoading}>
+        {isLoading ? 'Вход...' : 'Войти'}
       </button>
+
       <div className="login-register-link">
-        Нет аккаунта? <a href="/register">Зарегистрироваться</a>
+        Нет аккаунта? <Link to="/register">Зарегистрироваться</Link>
       </div>
     </form>
   );

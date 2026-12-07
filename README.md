@@ -11,6 +11,6 @@ U&are - проект мессенджера, разработанный с це�
 - **Андрей** - Lead Developer (Frontend, Backend), QA Tester
 
 ## Технологический стек
-- Frontend: React, HTML, CSS
+- Frontend: React, CSS
 - Backend: FastAPI (Python)
 - Database: PostgreSQL

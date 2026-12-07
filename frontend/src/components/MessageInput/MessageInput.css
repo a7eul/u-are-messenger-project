@@ -1,14 +1,14 @@
 .message-input {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: clamp(8px, 1vw, 16px);
   width: 100%;
 }
 
 .attach-button {
-  width: 50px;
-  height: 50px;
-  border-radius: 25px;
+  width: clamp(40px, 3vw, 56px);
+  height: clamp(40px, 3vw, 56px);
+  border-radius: 50%;
   background-color: var(--bg-card);
   display: flex;
   align-items: center;
@@ -19,12 +19,12 @@
 
 .input-field {
   flex: 1;
-  height: 50px;
-  padding: 0 24px;
-  border-radius: 25px;
+  height: clamp(40px, 3vw, 56px);
+  padding: 0 clamp(16px, 2vw, 32px);
+  border-radius: clamp(20px, 2vw, 32px);
   background-color: var(--bg-card);
   color: var(--text-primary);
-  font-size: var(--font-size-base);
+  font-size: clamp(14px, 0.9vw, 16px);
 }
 
 .input-field::placeholder {

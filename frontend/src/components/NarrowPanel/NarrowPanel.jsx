@@ -1,3 +1,5 @@
+import { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import './NarrowPanel.css';
 
 function ChatIcon() {
@@ -18,30 +20,102 @@ function SettingsIcon() {
 }
 
 function NarrowPanel() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [userAvatar, setUserAvatar] = useState(null);
+
+  // Загружаем аватар пользователя
+  useEffect(() => {
+    const token = localStorage.getItem('access_token');
+    if (!token) return;
+
+    fetch('http://localhost:8000/me', {
+      headers: { 'Authorization': `Bearer ${token}` },
+    })
+      .then(res => {
+        if (!res.ok) throw new Error('Ошибка загрузки профиля');
+        return res.json();
+      })
+      .then(data => {
+        setUserAvatar(data.avatar_url || null);
+      })
+      .catch(err => console.error('NarrowPanel load error:', err));
+  }, []);
+
+  // Определяем активную иконку по текущему пути
+  const isProfileActive = location.pathname === '/profile';
+  const isChatActive = location.pathname === '/chat';
+
   return (
     <aside className="narrow-panel">
       <div className="narrow-container">
-        {/* Аватар — кнопка */}
-        <button className="narrow-avatar" type="button" aria-label="Профиль">
-          Ава
+        <button
+          className={`narrow-avatar ${isProfileActive ? 'active' : ''}`}
+          type="button"
+          aria-label="Профиль"
+          onClick={() => navigate('/profile')}
+        >
+          {userAvatar ? (
+            <img src={userAvatar} alt="Аватар" className="narrow-avatar-img" />
+          ) : (
+            <span className="narrow-avatar-text">Ава</span>
+          )}
         </button>
 
-        {/* Разделитель */}
         <div className="narrow-divider" />
 
-        {/* Кнопка чата — активная */}
-        <button className="narrow-icon active" type="button" aria-label="Чаты">
+        <button
+          className={`narrow-icon ${isChatActive ? 'active' : ''}`}
+          type="button"
+          aria-label="Чаты"
+          onClick={() => navigate('/chat')}
+        >
           <ChatIcon />
         </button>
 
-        {/* Разделитель */}
         <div className="narrow-divider" />
 
-        {/* Кнопка настроек */}
-        <button className="narrow-icon" type="button" aria-label="Настройки">
+        <button
+          className="narrow-icon"
+          type="button"
+          aria-label="Настройки"
+          onClick={() => setShowSettingsModal(true)}
+        >
           <SettingsIcon />
         </button>
       </div>
+
+      {/* Модальное окно "В разработке" */}
+      {showSettingsModal && (
+        <div className="settings-overlay" onClick={() => setShowSettingsModal(false)}>
+          <div className="settings-modal" onClick={e => e.stopPropagation()}>
+            <button
+              type="button"
+              className="settings-close"
+              aria-label="Закрыть"
+              onClick={() => setShowSettingsModal(false)}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+            <div className="settings-modal-icon">
+              <SettingsIcon />
+            </div>
+            <h3 className="settings-modal-title">Настройки</h3>
+            <p className="settings-modal-text">В разработке</p>
+            <button
+              type="button"
+              className="settings-modal-close-btn"
+              onClick={() => setShowSettingsModal(false)}
+            >
+              Понятно
+            </button>
+          </div>
+        </div>
+      )}
     </aside>
   );
 }

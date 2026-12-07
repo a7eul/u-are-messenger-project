@@ -55,10 +55,8 @@ function Message({
 
   return (
     <div className={`message ${grouped ? 'message-grouped' : ''}`}>
-      {/* Аватар — только у первого в группе */}
       {!grouped && <div className="message-avatar" />}
 
-      {/* Время для сгруппированных сообщений — видно только при hover */}
       {grouped && (
         <div className="message-time">
           {formatTime(created_at)}
@@ -66,7 +64,6 @@ function Message({
       )}
 
       <div className="message-body">
-        {/* Reply-цитата */}
         {reply_to && (
           <div className="message-reply">
             <div className="message-reply-bar" />
@@ -81,7 +78,6 @@ function Message({
           </div>
         )}
 
-        {/* Шапка: ник + дата — только у первого в группе */}
         {!grouped && (
           <div className="message-header">
             <span className="message-sender">{sender?.username}</span>

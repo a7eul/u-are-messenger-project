@@ -13,11 +13,12 @@ body,
 #root {
   height: 100%;
   width: 100%;
+  overflow: hidden;
 }
 
 body {
   font-family: var(--font-family);
-  font-size: var(--font-size-input);
+  font-size: clamp(14px, 0.9vw, 16px);
   color: var(--text-primary);
   background-color: var(--bg-canvas);
   -webkit-font-smoothing: antialiased;
@@ -55,13 +56,15 @@ img, svg {
 }
 
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: clamp(6px, 0.5vw, 10px);
+  height: clamp(6px, 0.5vw, 10px);
 }
 
 ::-webkit-scrollbar-track { background: transparent; }
+
 ::-webkit-scrollbar-thumb {
   background: var(--bg-card);
-  border-radius: var(--radius-composer);
+  border-radius: clamp(4px, 0.5vw, 8px);
 }
+
 ::-webkit-scrollbar-thumb:hover { background: var(--border-card); }

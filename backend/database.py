@@ -14,9 +14,9 @@ DB_NAME = os.getenv("DB_NAME")
 DATABASE_URL = f"postgresql+asyncpg://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}"
 
 engine = create_async_engine(
-    DATABASE_URL, 
-    echo=True,
-    pool_pre_ping=True,
+    DATABASE_URL,
+    echo=False,
+    pool_pre_ping=False,
     pool_size=5,
     max_overflow=10
 )

@@ -1,14 +1,23 @@
 import { useState } from 'react';
 import './MessageInput.css';
 
-function MessageInput() {
+function MessageInput({ onSend }) {
   const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (message.trim()) {
-      console.log('Send message:', message);
+    const trimmed = message.trim();
+    if (!trimmed || sending || !onSend) return;
+
+    setSending(true);
+    try {
+      await onSend(trimmed);
       setMessage('');
+    } catch (err) {
+      console.error('Send failed:', err);
+    } finally {
+      setSending(false);
     }
   };
 
@@ -25,7 +34,11 @@ function MessageInput() {
         value={message}
         onChange={(e) => setMessage(e.target.value)}
         className="input-field"
+        disabled={sending}
       />
+      <button type="submit" className="send-button" disabled={!message.trim() || sending}>
+        {sending ? '...' : '→'}
+      </button>
     </form>
   );
 }

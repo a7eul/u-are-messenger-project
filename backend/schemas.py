@@ -47,6 +47,7 @@ class ChatResponse(BaseModel):
     avatar_url: Optional[str]
     last_message: Optional[LastMessage] = None
     participants_count: int
+    created_at: Optional[datetime] = None  
     
     class Config:
         from_attributes = True

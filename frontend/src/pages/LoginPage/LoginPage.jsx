@@ -1,10 +1,12 @@
+import { useNavigate } from 'react-router-dom';
 import LoginForm from '../../components/LoginForm/LoginForm';
 import './LoginPage.css';
 
 function LoginPage() {
-  const handleLogin = (credentials) => {
-    console.log('Login attempt:', credentials);
-    // Здесь будет запрос к бэкенду
+  const navigate = useNavigate();
+
+  const handleLogin = (data) => {
+    navigate('/chat', { replace: true });
   };
 
   return (

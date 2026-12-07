@@ -1,8 +1,8 @@
 .message {
   display: flex;
-  gap: 16px;
+  gap: clamp(12px, 1.2vw, 20px);
   max-width: 100%;
-  margin-top: 16px;
+  margin-top: clamp(12px, 1.5vh, 20px);
   position: relative;
 }
 
@@ -10,71 +10,65 @@
   background-color: rgba(0, 0, 0, 0.06);
 }
 
-/* Сгруппированные сообщения — меньший отступ */
 .message.message-grouped {
-  margin-top: 4px;
+  margin-top: clamp(2px, 0.4vh, 4px);
 }
 
-/* Аватар */
 .message-avatar {
-  width: 40px;
-  height: 40px;
+  width: clamp(32px, 2.5vw, 48px);
+  height: clamp(32px, 2.5vw, 48px);
   border-radius: 50%;
   background-color: var(--bg-avatar);
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: clamp(1px, 0.2vh, 2px);
 }
 
-/* Время для сгруппированных сообщений — скрыто по умолчанию */
 .message-time {
-  width: 40px;
+  width: clamp(32px, 2.5vw, 48px);
   flex-shrink: 0;
-  font-size: var(--font-size-xs);
+  font-size: clamp(10px, 0.7vw, 12px);
   color: var(--text-muted);
   text-align: right;
   opacity: 0;
   transition: opacity 0.15s ease;
-  padding-top: 2px;
+  padding-top: clamp(1px, 0.2vh, 2px);
   user-select: none;
 }
 
-/* Показываем время при hover на сгруппированное сообщение */
 .message-grouped:hover .message-time {
   opacity: 1;
 }
 
-/* Тело сообщения */
 .message-body {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: clamp(2px, 0.4vh, 6px);
 }
 
-/* Reply-цитата */
 .message-reply {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 2px 0;
-  margin-bottom: 2px;
+  gap: clamp(6px, 0.6vw, 10px);
+  padding: clamp(1px, 0.2vh, 2px) 0;
+  margin-bottom: clamp(1px, 0.2vh, 2px);
 }
 
 .message-reply-bar {
-  width: 2px;
+  width: clamp(1px, 0.15vw, 2px);
   background-color: var(--text-secondary);
   border-radius: 1px;
   flex-shrink: 0;
   align-self: stretch;
-  margin-top: 4px;
+  margin-top: clamp(2px, 0.4vh, 4px);
 }
 
 .message-reply-content {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  font-size: var(--font-size-sm);
+  gap: clamp(4px, 0.5vw, 8px);
+  font-size: clamp(12px, 0.8vw, 14px);
 }
 
 .message-reply-sender {
@@ -87,44 +81,40 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 400px;
+  max-width: clamp(280px, 25vw, 450px);
 }
 
-/* Шапка: ник + дата */
 .message-header {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: clamp(6px, 0.6vw, 10px);
 }
 
 .message-sender {
-  font-size: var(--font-size-base);
+  font-size: clamp(14px, 0.9vw, 16px);
   font-weight: 500;
   color: var(--text-primary);
 }
 
 .message-date {
-  font-size: var(--font-size-xs);
+  font-size: clamp(10px, 0.7vw, 12px);
   color: var(--text-secondary);
   font-weight: 400;
 }
 
-/* Текст сообщения */
 .message-text {
-  font-size: var(--font-size-base);
+  font-size: clamp(14px, 0.9vw, 16px);
   color: var(--text-primary);
   line-height: 1.4;
   word-break: break-word;
   white-space: pre-wrap;
 }
 
-/* Сгруппированные — скрываем аватар и шапку */
 .message-grouped .message-avatar,
 .message-grouped .message-header {
   display: none;
 }
 
-/* Удалённое сообщение */
 .message-deleted {
   opacity: 0.6;
 }
@@ -132,5 +122,5 @@
 .message-text-deleted {
   color: var(--text-muted);
   font-style: italic;
-  font-size: var(--font-size-sm);
+  font-size: clamp(12px, 0.8vw, 14px);
 }

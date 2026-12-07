@@ -22,26 +22,53 @@ async def get_chats(
     if not chat_ids:
         return []
     
+    chats_result = await db.execute(select(Chat).where(Chat.chat_id.in_(chat_ids)))
+    chats_list = chats_result.scalars().all()
+    
+    members_result = await db.execute(
+        select(ChatMember.chat_id, func.count(ChatMember.member_id))
+        .where(ChatMember.chat_id.in_(chat_ids))
+        .group_by(ChatMember.chat_id)
+    )
+    members_count = {row[0]: row[1] for row in members_result.fetchall()}
+    
+    last_msgs_result = await db.execute(
+        select(Message)
+        .where(Message.chat_id.in_(chat_ids), Message.is_deleted == False)
+        .order_by(Message.chat_id, desc(Message.created_at))
+    )
+    last_msgs = {}
+    for msg in last_msgs_result.scalars().all():
+        if msg.chat_id not in last_msgs:
+            last_msgs[msg.chat_id] = msg
+    
+    sender_ids = [msg.sender_id for msg in last_msgs.values() if msg.sender_id]
+    senders_result = await db.execute(select(User).where(User.user_id.in_(sender_ids)))
+    senders = {u.user_id: u for u in senders_result.scalars().all()}
+    
+    other_members_result = await db.execute(
+        select(ChatMember.chat_id, ChatMember.user_id)
+        .where(
+            ChatMember.chat_id.in_(chat_ids),
+            ChatMember.user_id != current_user.user_id
+        )
+    )
+    other_user_ids = {}
+    for chat_id, user_id in other_members_result.fetchall():
+        if chat_id not in other_user_ids:
+            other_user_ids[chat_id] = user_id
+    
+    other_users_result = await db.execute(
+        select(User).where(User.user_id.in_(other_user_ids.values()))
+    )
+    other_users = {u.user_id: u for u in other_users_result.scalars().all()}
+    
     chats = []
-    for chat_id in chat_ids:
-        chat = await db.get(Chat, chat_id)
-        
-        members_count = await db.execute(
-            select(func.count(ChatMember.member_id)).where(ChatMember.chat_id == chat_id)
-        )
-        participants_count = members_count.scalar()
-        
-        last_msg_result = await db.execute(
-            select(Message)
-            .where(Message.chat_id == chat_id, Message.is_deleted == False)
-            .order_by(desc(Message.created_at))
-            .limit(1)
-        )
-        last_msg = last_msg_result.scalar_one_or_none()
-        
+    for chat in chats_list:
+        last_msg = last_msgs.get(chat.chat_id)
         last_message = None
         if last_msg:
-            sender = await db.get(User, last_msg.sender_id)
+            sender = senders.get(last_msg.sender_id)
             last_message = LastMessage(
                 content=last_msg.content,
                 created_at=last_msg.created_at,
@@ -50,13 +77,9 @@ async def get_chats(
         
         display_title = chat.title
         if chat.type == "private":
-            other_member = await db.execute(
-                select(ChatMember.user_id)
-                .where(ChatMember.chat_id == chat_id, ChatMember.user_id != current_user.user_id)
-            )
-            other_id = other_member.scalar_one_or_none()
+            other_id = other_user_ids.get(chat.chat_id)
             if other_id:
-                other_user = await db.get(User, other_id)
+                other_user = other_users.get(other_id)
                 if other_user:
                     display_title = f"{other_user.first_name} {other_user.last_name or ''}".strip()
         
@@ -66,10 +89,11 @@ async def get_chats(
             title=display_title,
             avatar_url=chat.avatar_url,
             last_message=last_message,
-            participants_count=participants_count
+            participants_count=members_count.get(chat.chat_id, 0),
+            created_at=chat.created_at,
         ))
     
-    chats.sort(key=lambda c: c.last_message.created_at if c.last_message else c.chat_id, reverse=True)
+    chats.sort(key=lambda c: c.created_at, reverse=True)
     
     return chats
 
@@ -103,7 +127,6 @@ async def create_private_chat(
             )
             member_ids = [row[0] for row in members.fetchall()]
             if set(member_ids) == {current_user.user_id, other_user.user_id}:
-      
                 return ChatResponse(
                     chat_id=chat.chat_id,
                     type="private",
@@ -119,7 +142,6 @@ async def create_private_chat(
     
     db.add(ChatMember(chat_id=new_chat.chat_id, user_id=current_user.user_id))
     db.add(ChatMember(chat_id=new_chat.chat_id, user_id=other_user.user_id))
-    await db.commit()
     await db.refresh(new_chat)
     
     return ChatResponse(
@@ -158,7 +180,6 @@ async def create_group_chat(
             raise HTTPException(status_code=404, detail=f"Пользователь с id {user_id} не найден")
         db.add(ChatMember(chat_id=new_chat.chat_id, user_id=user_id))
     
-    await db.commit()
     await db.refresh(new_chat)
     
     participants_count = len(data.user_ids) + 1
