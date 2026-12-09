@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import './NarrowPanel.css';
 
 function ChatIcon() {
@@ -14,7 +15,7 @@ function ChatIcon() {
 function SettingsIcon() {
   return (
     <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
+      <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0-.44-.17-.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
     </svg>
   );
 }
@@ -22,32 +23,12 @@ function SettingsIcon() {
 function NarrowPanel() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { currentUser } = useAuth();
   const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [userAvatar, setUserAvatar] = useState(null);
-  const [userInitial, setUserInitial] = useState('?');
 
-  // Загружаем аватар и инициал пользователя
-  useEffect(() => {
-    const token = localStorage.getItem('access_token');
-    if (!token) return;
+  const userAvatar = currentUser?.avatar_url || null;
+  const userInitial = (currentUser?.first_name?.[0] || currentUser?.username?.[0] || '?').toUpperCase();
 
-    fetch('http://localhost:8000/me', {
-      headers: { 'Authorization': `Bearer ${token}` },
-    })
-      .then(res => {
-        if (!res.ok) throw new Error('Ошибка загрузки профиля');
-        return res.json();
-      })
-      .then(data => {
-        setUserAvatar(data.avatar_url || null);
-        // Инициал по аналогии с поиском: имя → username → '?'
-        const initial = (data.first_name?.[0] || data.username?.[0] || '?').toUpperCase();
-        setUserInitial(initial);
-      })
-      .catch(err => console.error('NarrowPanel load error:', err));
-  }, []);
-
-  // Определяем активную иконку по текущему пути
   const isProfileActive = location.pathname === '/profile';
   const isChatActive = location.pathname === '/chat';
 
@@ -90,7 +71,6 @@ function NarrowPanel() {
         </button>
       </div>
 
-      {/* Модальное окно "В разработке" */}
       {showSettingsModal && (
         <div className="settings-overlay" onClick={() => setShowSettingsModal(false)}>
           <div className="settings-modal" onClick={e => e.stopPropagation()}>

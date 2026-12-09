@@ -142,7 +142,6 @@ function CreateGroupModal({ onClose, onCreate, availableUsers }) {
 
         <h2 className="create-chat-title">Новая группа</h2>
 
-        {/* Аватар группы */}
         <label className={`create-chat-avatar ${avatarPreview ? 'has-image' : ''}`} title="Загрузить фото">
           <input
             ref={fileInputRef}
@@ -210,17 +209,16 @@ function CreateGroupModal({ onClose, onCreate, availableUsers }) {
   );
 }
 
-function Sidebar({ activeChatId, onSelectChat, chats, setChats, users }) {
+function Sidebar({ activeChatId, onSelectChat, chats, setChats }) {
   const [creating, setCreating] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
 
-  // Фильтруем пользователей: только те, с кем есть личный чат
   const groupCandidates = useMemo(() => {
     return chats
       .filter(c => c.type === 'private')
       .map(c => ({
-        user_id: c.other_user_id ?? c.id,        // фолбэк на id чата, если бэкенд не отдаёт user id
+        user_id: c.other_user_id ?? c.id,
         first_name: c.other_first_name || c.name || '',
         last_name: c.other_last_name || '',
         username: c.other_username || '',
@@ -283,7 +281,6 @@ function Sidebar({ activeChatId, onSelectChat, chats, setChats, users }) {
   const handleCreateGroup = async (groupData) => {
     const token = localStorage.getItem('access_token');
     try {
-      // TODO: когда бэкенд готов — отправить avatar через FormData
       const formData = new FormData();
       formData.append('title', groupData.title);
       groupData.user_ids.forEach(id => formData.append('user_ids', id));
@@ -363,7 +360,7 @@ function Sidebar({ activeChatId, onSelectChat, chats, setChats, users }) {
         <CreateGroupModal
           onClose={() => setShowCreateModal(false)}
           onCreate={handleCreateGroup}
-          availableUsers={groupCandidates} 
+          availableUsers={groupCandidates}
         />
       )}
     </aside>

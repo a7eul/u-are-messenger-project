@@ -81,3 +81,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.chat-item.active {
+  background-color: #4A3F75;
+}
+
+.chat-item.active:hover {
+  background-color: #4A3F75;
+}

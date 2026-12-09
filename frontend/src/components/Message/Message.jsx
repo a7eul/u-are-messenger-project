@@ -1,5 +1,24 @@
 import './Message.css';
 
+const formatDateTime = (isoString) => {
+  if (!isoString) return '';
+  const dateStr = isoString.endsWith('Z') ? isoString : `${isoString}Z`;
+  const date = new Date(dateStr);
+  
+  const time = date.toLocaleTimeString('ru-RU', { 
+    hour: '2-digit', 
+    minute: '2-digit' 
+  });
+  
+  const dateFormatted = date.toLocaleDateString('ru-RU', { 
+    day: '2-digit', 
+    month: '2-digit', 
+    year: 'numeric' 
+  });
+  
+  return `${dateFormatted} ${time}`;
+};
+
 function Message({
   message_id,
   sender,
@@ -9,34 +28,6 @@ function Message({
   is_deleted,
   grouped,
 }) {
-  const formatTime = (dateStr) => {
-    if (!dateStr) return '';
-    const d = new Date(dateStr);
-    if (!isNaN(d.getTime())) {
-      return d.toLocaleTimeString('ru-RU', {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    }
-    return '';
-  };
-
-  const formatDate = (dateStr) => {
-    if (!dateStr) return '';
-    const d = new Date(dateStr);
-    if (!isNaN(d.getTime())) {
-      return d.toLocaleDateString('ru-RU', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-      }) + ' ' + d.toLocaleTimeString('ru-RU', {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    }
-    return dateStr;
-  };
-
   if (is_deleted) {
     return (
       <div className="message message-deleted">
@@ -57,12 +48,6 @@ function Message({
     <div className={`message ${grouped ? 'message-grouped' : ''}`}>
       {!grouped && <div className="message-avatar" />}
 
-      {grouped && (
-        <div className="message-time">
-          {formatTime(created_at)}
-        </div>
-      )}
-
       <div className="message-body">
         {reply_to && (
           <div className="message-reply">
@@ -81,7 +66,13 @@ function Message({
         {!grouped && (
           <div className="message-header">
             <span className="message-sender">{sender?.username}</span>
-            <span className="message-date">{formatDate(created_at)}</span>
+            <span className="message-date">{formatDateTime(created_at)}</span>
+          </div>
+        )}
+
+        {grouped && (
+          <div className="message-time">
+            {formatDateTime(created_at)}
           </div>
         )}
 

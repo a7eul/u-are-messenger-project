@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NarrowPanel from '../../components/NarrowPanel/NarrowPanel';
+import { useAuth } from '../../context/AuthContext';
 import './ProfilePage.css';
 
 function formatDate(isoDate) {
@@ -10,7 +11,6 @@ function formatDate(isoDate) {
   return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-// Поле: в режиме просмотра span, в режиме редактирования input/textarea
 function EditableField({ label, value, onChange, editing, type = 'text', placeholder }) {
   if (!editing) {
     return (
@@ -43,9 +43,8 @@ function EditableField({ label, value, onChange, editing, type = 'text', placeho
 
 function ProfilePage() {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { currentUser, setCurrentUser, loading } = useAuth();
+  const user = currentUser;
 
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -58,13 +57,11 @@ function ProfilePage() {
     about: '',
   });
 
-  // Аватар
   const [avatarPreview, setAvatarPreview] = useState(null);
   const [avatarFile, setAvatarFile] = useState(null);
   const fileInputRef = useRef(null);
   const previewUrlRef = useRef(null);
 
-  // Освобождаем Object URL при размонтировании
   useEffect(() => {
     return () => {
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
@@ -72,31 +69,14 @@ function ProfilePage() {
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem('access_token');
-    if (!token) {
+    if (!loading && !currentUser) {
       navigate('/login', { replace: true });
-      return;
     }
-
-    fetch('http://localhost:8000/me', {
-      headers: { 'Authorization': `Bearer ${token}` },
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error('Не удалось загрузить профиль');
-        return res.json();
-      })
-      .then(setUser)
-      .catch((err) => {
-        setError(err.message);
-        console.error('Profile load error:', err);
-      })
-      .finally(() => setLoading(false));
-  }, [navigate]);
+  }, [loading, currentUser, navigate]);
 
   const setField = (key) => (val) => setForm((prev) => ({ ...prev, [key]: val }));
 
   const handleEdit = () => {
-    // Инициализируем форму текущими данными
     setForm({
       first_name: user?.first_name || '',
       last_name: user?.last_name || '',
@@ -123,8 +103,6 @@ function ProfilePage() {
     const token = localStorage.getItem('access_token');
 
     try {
-      // TODO: подключить БД — заменить на реальный PATCH/POST эндпоинт профиля.
-      // Если есть файл аватара — multipart/form-data, иначе JSON.
       let res;
       if (avatarFile) {
         const fd = new FormData();
@@ -132,7 +110,7 @@ function ProfilePage() {
         fd.append('avatar', avatarFile);
         res = await fetch('http://localhost:8000/me', {
           method: 'PATCH',
-          headers: { 'Authorization': `Bearer ${token}` }, // Content-Type не ставим — браузер добавит boundary
+          headers: { 'Authorization': `Bearer ${token}` },
           body: fd,
         });
       } else {
@@ -149,7 +127,7 @@ function ProfilePage() {
       if (!res.ok) throw new Error('Не удалось сохранить изменения');
 
       const updated = await res.json();
-      setUser((prev) => ({ ...prev, ...updated }));
+      setCurrentUser((prev) => ({ ...prev, ...updated }));
 
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
       previewUrlRef.current = null;
@@ -158,7 +136,6 @@ function ProfilePage() {
       setEditing(false);
     } catch (err) {
       console.error('Save profile error:', err);
-      // TODO: показать inline-ошибку вместо console
     } finally {
       setSaving(false);
     }
@@ -193,15 +170,7 @@ function ProfilePage() {
     );
   }
 
-  if (error) {
-    return (
-      <div className="profile-page">
-        <header className="profile-header" />
-        <NarrowPanel />
-        <main className="profile-main"><div className="profile-error">Ошибка: {error}</div></main>
-      </div>
-    );
-  }
+  if (!user) return null;
 
   return (
     <div className="profile-page">

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
 import './styles/global.css';
 import App from './App.jsx';
 import LoginPage from './pages/LoginPage/LoginPage.jsx';
@@ -11,13 +12,15 @@ import ProfilePage from './pages/ProfilePage/ProfilePage.jsx';
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
-      <Routes>
-        <Route path='/' element={<App />}/>
-        <Route path='/login' element={<LoginPage />}/>
-        <Route path='/register' element={<RegisterPage />}/>
-        <Route path="/chat" element={<ChatPage />} />
-        <Route path="/profile" element={<ProfilePage />} />
-      </Routes>
+      <AuthProvider>
+        <Routes>
+          <Route path='/' element={<App />}/>
+          <Route path='/login' element={<LoginPage />}/>
+          <Route path='/register' element={<RegisterPage />}/>
+          <Route path="/chat" element={<ChatPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
 )

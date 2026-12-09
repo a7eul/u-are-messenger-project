@@ -192,3 +192,40 @@ async def create_group_chat(
         last_message=None,
         participants_count=participants_count
     )
+
+@router.get("/{chat_id}/participants")
+async def get_chat_participants(
+    chat_id: int,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    membership = await db.execute(
+        select(ChatMember).where(
+            ChatMember.chat_id == chat_id,
+            ChatMember.user_id == current_user.user_id
+        )
+    )
+    if not membership.scalar_one_or_none():
+        raise HTTPException(status_code=403, detail="Вы не являетесь участником этого чата")
+    
+    result = await db.execute(
+        select(User, ChatMember.joined_at)
+        .join(ChatMember, ChatMember.user_id == User.user_id)
+        .where(ChatMember.chat_id == chat_id)
+    )
+    rows = result.all()
+    
+    return [
+        {
+            "user_id": u.user_id,
+            "username": u.username,
+            "first_name": u.first_name,
+            "last_name": u.last_name,
+            "email": u.email,
+            "birth_date": u.birth_date,
+            "about": u.about,
+            "avatar_url": u.avatar_url,
+            "joined_at": joined,
+        }
+        for u, joined in rows
+    ]
