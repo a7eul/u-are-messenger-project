@@ -58,6 +58,16 @@
   border-radius: 50%;
   background-color: var(--bg-avatar);
   flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(14px, 1.2vw, 18px);
+  font-weight: 500;
+  color: var(--text-on-light);
+  text-transform: uppercase;
+  line-height: 1;
+  overflow: hidden;
 }
 
 .search-result-info {
@@ -198,17 +208,17 @@
 /* Аватар — кликабельная кнопка загрузки */
 .create-chat-avatar {
   position: relative;
-  width: 100px;
-  height: 100px;
+  width: 80px;
+  height: 80px;
   border-radius: 50%;
   background-color: var(--bg-avatar);
-  margin-bottom: 12px;
+  margin: 16px auto;
   flex-shrink: 0;
   cursor: pointer;
   overflow: hidden;
-  display: block;
-  border: none;
-  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: filter 0.15s ease;
 }
 
@@ -233,21 +243,20 @@
   border-radius: 50%;
 }
 
-/* Бейдж с камерой в углу */
 .create-chat-avatar-badge {
   position: absolute;
   right: 2px;
   bottom: 2px;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background-color: var(--bg-card);
-  color: var(--text-accent);
+  color: var(--icon-color);
   display: flex;
   align-items: center;
   justify-content: center;
   border: 2px solid var(--bg-card-alt);
-  pointer-events: none; /* клик проходит на label */
+  pointer-events: none;
   transition: background-color 0.15s ease;
 }
 
@@ -255,9 +264,15 @@
   background-color: var(--bg-card-alt);
 }
 
-/* Когда фото загружено — бейдж чуть темнее, чтобы читался на картинке */
 .create-chat-avatar.has-image .create-chat-avatar-badge {
   background-color: rgba(0, 0, 0, 0.6);
+}
+
+.create-chat-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 14px;
 }
 
 .create-chat-name-input {
@@ -351,6 +366,16 @@
   border-radius: 50%;
   background-color: var(--bg-avatar);
   flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-on-light);
+  text-transform: uppercase;
+  line-height: 1;
+  overflow: hidden;
 }
 
 .create-chat-participant-info {

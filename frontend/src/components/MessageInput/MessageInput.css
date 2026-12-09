@@ -3,6 +3,7 @@
   align-items: center;
   gap: clamp(8px, 1vw, 16px);
   width: 100%;
+  margin: 1vh;
 }
 
 .attach-button {
@@ -24,6 +25,7 @@
   border-radius: clamp(20px, 2vw, 32px);
   background-color: var(--bg-card);
   color: var(--text-primary);
+  margin-right: 1vw;
   font-size: clamp(14px, 0.9vw, 16px);
 }
 

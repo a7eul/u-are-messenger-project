@@ -24,8 +24,9 @@ function NarrowPanel() {
   const location = useLocation();
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [userAvatar, setUserAvatar] = useState(null);
+  const [userInitial, setUserInitial] = useState('?');
 
-  // Загружаем аватар пользователя
+  // Загружаем аватар и инициал пользователя
   useEffect(() => {
     const token = localStorage.getItem('access_token');
     if (!token) return;
@@ -39,6 +40,9 @@ function NarrowPanel() {
       })
       .then(data => {
         setUserAvatar(data.avatar_url || null);
+        // Инициал по аналогии с поиском: имя → username → '?'
+        const initial = (data.first_name?.[0] || data.username?.[0] || '?').toUpperCase();
+        setUserInitial(initial);
       })
       .catch(err => console.error('NarrowPanel load error:', err));
   }, []);
@@ -59,7 +63,7 @@ function NarrowPanel() {
           {userAvatar ? (
             <img src={userAvatar} alt="Аватар" className="narrow-avatar-img" />
           ) : (
-            <span className="narrow-avatar-text">Ава</span>
+            <span className="narrow-avatar-text">{userInitial}</span>
           )}
         </button>
 

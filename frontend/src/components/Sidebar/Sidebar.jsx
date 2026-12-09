@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import ChatList from '../ChatList/ChatList';
 import './Sidebar.css';
 
@@ -11,6 +11,15 @@ function AddChatIcon() {
       <path d="M16 3.13a4 4 0 0 1 0 7.75" />
       <line x1="20" y1="8" x2="20" y2="14" />
       <line x1="23" y1="11" x2="17" y2="11" />
+    </svg>
+  );
+}
+
+function CameraIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+      <circle cx="12" cy="13" r="4" />
     </svg>
   );
 }
@@ -66,7 +75,7 @@ function SearchResults({ query, onSelectUser }) {
           onClick={() => onSelectUser(user)}
         >
           <div className="search-result-avatar">
-            {user.first_name?.[0] || user.username[0]}
+            {user.first_name?.[0] || user.username?.[0] || '?'}
           </div>
           <div className="search-result-info">
             <div className="search-result-name">
@@ -83,6 +92,27 @@ function SearchResults({ query, onSelectUser }) {
 function CreateGroupModal({ onClose, onCreate, availableUsers }) {
   const [chatName, setChatName] = useState('');
   const [selectedIds, setSelectedIds] = useState([]);
+  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [avatarFile, setAvatarFile] = useState(null);
+  const fileInputRef = useRef(null);
+  const previewUrlRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    };
+  }, []);
+
+  const handleAvatarChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith('image/')) return;
+
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    const url = URL.createObjectURL(file);
+    previewUrlRef.current = url;
+    setAvatarPreview(url);
+    setAvatarFile(file);
+  };
 
   const toggleUser = (id) => {
     setSelectedIds(prev =>
@@ -92,7 +122,7 @@ function CreateGroupModal({ onClose, onCreate, availableUsers }) {
 
   const handleCreate = () => {
     if (!chatName.trim() || selectedIds.length === 0) return;
-    onCreate({ title: chatName, user_ids: selectedIds });
+    onCreate({ title: chatName, user_ids: selectedIds, avatar: avatarFile });
   };
 
   return (
@@ -112,6 +142,23 @@ function CreateGroupModal({ onClose, onCreate, availableUsers }) {
 
         <h2 className="create-chat-title">Новая группа</h2>
 
+        {/* Аватар группы */}
+        <label className={`create-chat-avatar ${avatarPreview ? 'has-image' : ''}`} title="Загрузить фото">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            className="create-chat-avatar-input"
+            onChange={handleAvatarChange}
+          />
+          {avatarPreview && (
+            <img src={avatarPreview} alt="Аватар группы" className="create-chat-avatar-img" />
+          )}
+          <span className="create-chat-avatar-badge">
+            <CameraIcon />
+          </span>
+        </label>
+
         <input
           type="text"
           className="create-chat-name-input"
@@ -122,27 +169,31 @@ function CreateGroupModal({ onClose, onCreate, availableUsers }) {
 
         <div className="create-chat-participants-wrapper">
           <div className="create-chat-participants">
-            {availableUsers.map(user => {
-              const isSelected = selectedIds.includes(user.user_id);
-              return (
-                <div
-                  key={user.user_id}
-                  className={`create-chat-participant ${isSelected ? 'selected' : ''}`}
-                  onClick={() => toggleUser(user.user_id)}
-                >
-                  <div className={`create-chat-participant-dot ${isSelected ? 'visible' : ''}`} />
-                  <div className="create-chat-participant-avatar">
-                    {user.first_name?.[0] || user.username[0]}
-                  </div>
-                  <div className="create-chat-participant-info">
-                    <div className="create-chat-participant-name">
-                      {user.first_name} {user.last_name}
+            {availableUsers.length === 0 ? (
+              <div className="create-chat-empty">Нет пользователей с личным чатом</div>
+            ) : (
+              availableUsers.map(user => {
+                const isSelected = selectedIds.includes(user.user_id);
+                return (
+                  <div
+                    key={user.user_id}
+                    className={`create-chat-participant ${isSelected ? 'selected' : ''}`}
+                    onClick={() => toggleUser(user.user_id)}
+                  >
+                    <div className={`create-chat-participant-dot ${isSelected ? 'visible' : ''}`} />
+                    <div className="create-chat-participant-avatar">
+                      {user.first_name?.[0] || user.username?.[0] || '?'}
                     </div>
-                    <div className="create-chat-participant-status">@{user.username}</div>
+                    <div className="create-chat-participant-info">
+                      <div className="create-chat-participant-name">
+                        {user.first_name} {user.last_name}
+                      </div>
+                      <div className="create-chat-participant-status">@{user.username}</div>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
 
           <button
@@ -163,6 +214,18 @@ function Sidebar({ activeChatId, onSelectChat, chats, setChats, users }) {
   const [creating, setCreating] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
+
+  // Фильтруем пользователей: только те, с кем есть личный чат
+  const groupCandidates = useMemo(() => {
+    return chats
+      .filter(c => c.type === 'private')
+      .map(c => ({
+        user_id: c.other_user_id ?? c.id,        // фолбэк на id чата, если бэкенд не отдаёт user id
+        first_name: c.other_first_name || c.name || '',
+        last_name: c.other_last_name || '',
+        username: c.other_username || '',
+      }));
+  }, [chats]);
 
   const handleSelectUser = async (user) => {
     if (creating) return;
@@ -220,16 +283,18 @@ function Sidebar({ activeChatId, onSelectChat, chats, setChats, users }) {
   const handleCreateGroup = async (groupData) => {
     const token = localStorage.getItem('access_token');
     try {
+      // TODO: когда бэкенд готов — отправить avatar через FormData
+      const formData = new FormData();
+      formData.append('title', groupData.title);
+      groupData.user_ids.forEach(id => formData.append('user_ids', id));
+      if (groupData.avatar) formData.append('avatar', groupData.avatar);
+
       const res = await fetch('http://localhost:8000/chats/group', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          title: groupData.title,
-          user_ids: groupData.user_ids,
-        }),
+        body: formData,
       });
 
       if (!res.ok) throw new Error('Не удалось создать группу');
@@ -298,7 +363,7 @@ function Sidebar({ activeChatId, onSelectChat, chats, setChats, users }) {
         <CreateGroupModal
           onClose={() => setShowCreateModal(false)}
           onCreate={handleCreateGroup}
-          availableUsers={users}
+          availableUsers={groupCandidates} 
         />
       )}
     </aside>

@@ -36,9 +36,6 @@ function MessageInput({ onSend }) {
         className="input-field"
         disabled={sending}
       />
-      <button type="submit" className="send-button" disabled={!message.trim() || sending}>
-        {sending ? '...' : '→'}
-      </button>
     </form>
   );
 }

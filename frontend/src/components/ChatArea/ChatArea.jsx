@@ -7,13 +7,16 @@ function ChatArea({ chat, chatId, currentUser }) {
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
+  const [otherUser, setOtherUser] = useState(null);   // ← вернули
+  const [members, setMembers] = useState([]);         // ← вернули
   const scrollRef = useRef(null);
 
+  // Сообщения
   useEffect(() => {
     if (!chatId) return;
-
     const token = localStorage.getItem('access_token');
     setLoading(true);
+    setShowInfo(false);
 
     fetch(`http://localhost:8000/chats/${chatId}/messages`, {
       headers: { 'Authorization': `Bearer ${token}` },
@@ -22,24 +25,69 @@ function ChatArea({ chat, chatId, currentUser }) {
         if (!res.ok) throw new Error('Ошибка загрузки сообщений');
         return res.json();
       })
-          .then((messagesData) => {
-          const mapped = messagesData.map((m) => ({
-            message_id: m.message_id,
-            sender: { username: m.sender_name },
-            created_at: m.created_at,
-            content: m.content,
-            reply_to: null,
-            grouped: false,
-            is_deleted: m.is_deleted,
-          }));
-          setMessages(mapped.reverse());
-          setTimeout(() => {
-            scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-          }, 50);
-        })
+      .then((messagesData) => {
+        const mapped = messagesData.map((m) => ({
+          message_id: m.message_id,
+          sender: { username: m.sender_name },
+          created_at: m.created_at,
+          content: m.content,
+          reply_to: null,
+          grouped: false,
+          is_deleted: m.is_deleted,
+        }));
+        setMessages(mapped.reverse());
+        setTimeout(() => {
+          scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+        }, 50);
+      })
       .catch((err) => console.error('ChatArea load error:', err))
       .finally(() => setLoading(false));
   }, [chatId]);
+
+  // Участники + собеседник для личного чата
+  useEffect(() => {
+    if (!chatId) return;
+    const token = localStorage.getItem('access_token');
+    const myId = String(currentUser?.user_id ?? currentUser?.id ?? '');
+  
+    const normalizeUser = (p) => {
+      const src = p.user || p; // поддержка вложенного { user: {...} }
+      return {
+        id: String(src.user_id ?? src.id ?? ''),
+        name: [src.first_name, src.last_name].filter(Boolean).join(' ') || src.username || 'Пользователь',
+        username: src.username || '',
+        birth_date: src.birth_date || '',
+        about: src.about || '',
+        avatar_url: src.avatar_url || '',
+      };
+    };
+  
+    const pickFrom = (list) => {
+      const norm = (list || []).map(normalizeUser);
+      setMembers(norm);
+      if (chat?.type === 'private') {
+        setOtherUser(norm.find((u) => u.id !== myId) || null);
+      } else {
+        setOtherUser(null);
+      }
+    };
+  
+    const headers = { 'Authorization': `Bearer ${token}` };
+  
+    fetch(`http://localhost:8000/chats/${chatId}/participants`, { headers })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((list) => {
+        if (Array.isArray(list) && list.length) {
+          pickFrom(list);
+        } else {
+          // фолбэк: участники могут лежать внутри деталей чата
+          return fetch(`http://localhost:8000/chats/${chatId}`, { headers })
+            .then((r) => (r.ok ? r.json() : {}))
+            .then((chatData) => pickFrom(chatData.participants || chatData.members || []));
+        }
+      })
+      .catch((err) => console.error('Participants load error:', err));
+  }, [chatId, chat, currentUser]);
 
   const handleSend = async (content) => {
     if (!content.trim()) return;
@@ -127,22 +175,58 @@ function ChatArea({ chat, chatId, currentUser }) {
               </svg>
             </button>
 
-            <div className="info-avatar">
-              {chatTitle?.[0] || '?'}
-            </div>
+            {isPrivate ? (
+              <>
+                <div className="info-avatar-large">
+                  {otherUser?.avatar_url ? (
+                    <img src={otherUser.avatar_url} alt="Аватар" className="info-avatar-img" />
+                  ) : (
+                    <span className="info-avatar-initial">
+                      {(otherUser?.name || chatTitle)?.[0] || '?'}
+                    </span>
+                  )}
+                </div>
 
-            <h3 className="info-name">{chatTitle}</h3>
+                <h3 className="info-name-large">{otherUser?.name || chatTitle}</h3>
 
-            <div className="info-fields">
-              <div className="info-field">
-                <span className="info-field-label">Тип чата</span>
-                <span className="info-field-value">{isPrivate ? 'Личный' : 'Групповой'}</span>
-              </div>
-              <div className="info-field">
-                <span className="info-field-label">Участников</span>
-                <span className="info-field-value">{participantsCount}</span>
-              </div>
-            </div>
+                <div className="info-fields">
+                  <div className="info-field">
+                    <span className="info-field-label">имя пользователя</span>
+                    <span className="info-field-value">{otherUser?.username || '—'}</span>
+                  </div>
+                  <div className="info-field">
+                    <span className="info-field-label">день рождения</span>
+                    <span className="info-field-value">
+                      {otherUser?.birth_date
+                        ? new Date(otherUser.birth_date).toLocaleDateString('ru-RU')
+                        : '—'}
+                    </span>
+                  </div>
+                  <div className="info-field">
+                    <span className="info-field-label">о себе</span>
+                    <span className="info-field-value">{otherUser?.about || '—'}</span>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="info-avatar">{chatTitle?.[0] || '?'}</div>
+                <h3 className="info-name">{chatTitle}</h3>
+
+                <div className="info-members">
+                  <div className="info-members-title">{participantsCount} участников</div>
+                  {members.map((m) => (
+                    <div key={m.id} className="info-member">
+                      <div className="info-member-avatar">{m.name?.[0] || '?'}</div>
+                      <div className="info-member-info">
+                        <div className="info-member-name">{m.name}</div>
+                        <div className="info-member-username">{m.username || ''}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </aside>
         </div>
       )}
