@@ -1,4 +1,3 @@
-// Пользователь
 export const UserShape = {
   user_id: 'number',
   username: 'string',
@@ -7,23 +6,21 @@ export const UserShape = {
   email: 'string',
   avatar_url: 'string | null',
   about: 'string | null',
-  last_seen: 'string | null', // ISO datetime
+  last_seen: 'string | null',
 };
 
-// Чат
 export const ChatShape = {
   chat_id: 'number',
   title: 'string',
   type: 'private | group',
   avatar_url: 'string | null',
   description: 'string | null',
-  created_by: 'number', // user_id
+  created_by: 'number',
   created_at: 'string',
-  last_message: 'MessageShape | null', // обычно подтягивают отдельно
+  last_message: 'MessageShape | null',
   unread_count: 'number',
 };
 
-// Сообщение
 export const MessageShape = {
   message_id: 'number',
   chat_id: 'number',
@@ -32,12 +29,11 @@ export const MessageShape = {
   content: 'string',
   created_at: 'string',
   is_deleted: 'boolean',
-  sender: 'UserShape',          // подтягивается JOIN-ом
-  reply_to: 'MessageShape | null', // подтягивается JOIN-ом
+  sender: 'UserShape',
+  reply_to: 'MessageShape | null',
   attachments: 'AttachmentShape[]',
 };
 
-// Вложение
 export const AttachmentShape = {
   attachment_id: 'number',
   message_id: 'number',

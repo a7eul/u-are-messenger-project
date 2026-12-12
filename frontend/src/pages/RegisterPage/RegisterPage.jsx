@@ -102,11 +102,11 @@ function RegisterPage() {
         <h1 className="register-title">Регистрация</h1>
 
         <form className="register-form" onSubmit={handleSubmit}>
-          {error && (
-            <div style={{ color: '#e74c3c', marginBottom: '15px', textAlign: 'center', fontSize: '14px' }}>
-              {error}
-            </div>
-          )}
+                  {error && (
+          <div className="register-error">
+            {error}
+          </div>
+        )}
 
           <div className="register-field">
             <input

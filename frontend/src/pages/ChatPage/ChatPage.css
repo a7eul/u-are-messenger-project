@@ -11,8 +11,14 @@
   overflow: hidden;
 }
 
-.chat-header { grid-area: header; background-color: #352A5B; min-height: 0; }
+.chat-header { 
+  grid-area: header; 
+  background-color: var(--bg-header);
+  min-height: 0;
+}
+
 .narrow-panel { grid-area: narrow; min-height: 0; }
+
 .sidebar { grid-area: sidebar; min-height: 0; overflow: hidden; }
 
 .chat-area {

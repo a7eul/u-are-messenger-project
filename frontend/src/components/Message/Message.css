@@ -124,3 +124,13 @@
   font-style: italic;
   font-size: clamp(12px, 0.8vw, 14px);
 }
+
+.message-sender--clickable {
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.message-sender--clickable:hover {
+  color: var(--text-accent);
+  text-decoration: underline;
+}

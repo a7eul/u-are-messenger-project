@@ -8,6 +8,7 @@ function Message({
   created_at,
   is_deleted,
   grouped,
+  onUserClick,
 }) {
   const formatTime = (dateStr) => {
     if (!dateStr) return '';
@@ -80,7 +81,12 @@ function Message({
 
         {!grouped && (
           <div className="message-header">
-            <span className="message-sender">{sender?.username}</span>
+            <span 
+              className="message-sender message-sender--clickable"
+              onClick={() => onUserClick?.(sender)}
+            >
+              {sender?.username}
+            </span>
             <span className="message-date">{formatDate(created_at)}</span>
           </div>
         )}

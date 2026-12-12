@@ -13,7 +13,7 @@
 
 .profile-header {
   grid-area: header;
-  background-color: #352A5B;
+  background-color: var(--bg-header);
   min-height: 0;
 }
 
@@ -204,18 +204,16 @@
   box-shadow: 0 0 0 2px var(--icon-color);
 }
 
-/* Нативное поле даты: выравнивание как в других полях + белая иконка */
 .profile-field-input[type="date"] {
-  color-scheme: dark;            /* тёмная тема: белая иконка + тёмный попап */
-  color: var(--text-primary);    /* дата белая */
-  text-align: left;              /* ← как в других полях, по левому краю */
+  color-scheme: dark;
+  color: var(--text-primary);
+  text-align: left;
   font-size: clamp(14px, 0.9vw, 16px);
   line-height: 1.4;
   background: transparent;
   padding: 0;
 }
 
-/* Иконка календаря — белая (без invert, т.к. color-scheme уже даёт белый) */
 .profile-field-input[type="date"]::-webkit-calendar-picker-indicator {
   opacity: 0.9;
   cursor: pointer;

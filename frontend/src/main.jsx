@@ -7,6 +7,10 @@ import LoginPage from './pages/LoginPage/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage/RegisterPage.jsx';
 import ChatPage from './pages/ChatPage/ChatPage.jsx';
 import ProfilePage from './pages/ProfilePage/ProfilePage.jsx';
+import SettingsPage from './pages/SettingsPage/SettingsPage';
+
+const savedTheme = localStorage.getItem('theme') || 'purple';
+document.documentElement.setAttribute('data-theme', savedTheme);
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
@@ -17,6 +21,7 @@ createRoot(document.getElementById('root')).render(
         <Route path='/register' element={<RegisterPage />}/>
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/settings" element={<SettingsPage />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,

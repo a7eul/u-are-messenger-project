@@ -22,11 +22,9 @@ function SettingsIcon() {
 function NarrowPanel() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [userAvatar, setUserAvatar] = useState(null);
   const [userInitial, setUserInitial] = useState('?');
 
-  // Загружаем аватар и инициал пользователя
   useEffect(() => {
     const token = localStorage.getItem('access_token');
     if (!token) return;
@@ -40,16 +38,15 @@ function NarrowPanel() {
       })
       .then(data => {
         setUserAvatar(data.avatar_url || null);
-        // Инициал по аналогии с поиском: имя → username → '?'
         const initial = (data.first_name?.[0] || data.username?.[0] || '?').toUpperCase();
         setUserInitial(initial);
       })
       .catch(err => console.error('NarrowPanel load error:', err));
   }, []);
 
-  // Определяем активную иконку по текущему пути
   const isProfileActive = location.pathname === '/profile';
   const isChatActive = location.pathname === '/chat';
+  const isSettingsActive = location.pathname === '/settings';
 
   return (
     <aside className="narrow-panel">
@@ -81,45 +78,14 @@ function NarrowPanel() {
         <div className="narrow-divider" />
 
         <button
-          className="narrow-icon"
+          className={`narrow-icon ${isSettingsActive ? 'active' : ''}`}
           type="button"
           aria-label="Настройки"
-          onClick={() => setShowSettingsModal(true)}
+          onClick={() => navigate('/settings')}
         >
           <SettingsIcon />
         </button>
       </div>
-
-      {/* Модальное окно "В разработке" */}
-      {showSettingsModal && (
-        <div className="settings-overlay" onClick={() => setShowSettingsModal(false)}>
-          <div className="settings-modal" onClick={e => e.stopPropagation()}>
-            <button
-              type="button"
-              className="settings-close"
-              aria-label="Закрыть"
-              onClick={() => setShowSettingsModal(false)}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            </button>
-            <div className="settings-modal-icon">
-              <SettingsIcon />
-            </div>
-            <h3 className="settings-modal-title">Настройки</h3>
-            <p className="settings-modal-text">В разработке</p>
-            <button
-              type="button"
-              className="settings-modal-close-btn"
-              onClick={() => setShowSettingsModal(false)}
-            >
-              Понятно
-            </button>
-          </div>
-        </div>
-      )}
     </aside>
   );
 }

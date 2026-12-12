@@ -59,6 +59,14 @@ function ChatPage() {
     window.location.href = '/login';
     return null;
   }
+  const handleMessageSent = (chatId, preview) => {
+    setChats((prev) => {
+      const idx = prev.findIndex((c) => c.id === chatId);
+      if (idx === -1) return prev;
+      const updated = { ...prev[idx], message: preview };
+      return [updated, ...prev.filter((_, i) => i !== idx)];
+    });
+  };
 
   const handleSelectChat = (chatId, chatObj) => {
     setActiveChatId(chatId);
@@ -81,10 +89,11 @@ function ChatPage() {
         setChats={setChats}
         users={users}
       />
-      <ChatArea 
-        chat={activeChat}
+      <ChatArea
+        chat={chats.find((c) => c.id === activeChatId)}
         chatId={activeChatId}
         currentUser={currentUser}
+        onMessageSent={handleMessageSent}
       />
     </div>
   );
