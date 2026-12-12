@@ -1,113 +1,117 @@
 import { useState, useEffect, useRef } from 'react';
 import Message from '../Message/Message';
 import MessageInput from '../MessageInput/MessageInput';
+import { useAuth } from '../../context/AuthContext';
 import './ChatArea.css';
 
-function ChatArea({ chat, chatId, currentUser, onMessageSent }) {
-  const [messages, setMessages] = useState([]);
+function ChatArea({ chat, chatId, currentUser }) {
+  const { messagesByChatId, addMessage, replaceMessage, updateChatPreview } = useAuth();
   const [loading, setLoading] = useState(false);
   const [showInfo, setShowInfo] = useState(false);
   const [otherUser, setOtherUser] = useState(null);
   const [members, setMembers] = useState([]);
+  const [participantsLoaded, setParticipantsLoaded] = useState(false);
   const scrollRef = useRef(null);
   const [showUserPanel, setShowUserPanel] = useState(false);
-  const [selectedUser, setSelectedUser] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
 
-  useEffect(() => {
-    if (!chatId) return;
-    const token = localStorage.getItem('access_token');
-    setLoading(true);
-    setShowInfo(false);
+  const messages = chatId ? (messagesByChatId[chatId] || []) : [];
 
-    fetch(`http://localhost:8000/chats/${chatId}/messages`, {
-      headers: { 'Authorization': `Bearer ${token}` },
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error('Ошибка загрузки сообщений');
-        return res.json();
-      })
-      .then((messagesData) => {
-        const mapped = messagesData.map((m) => ({
-          message_id: m.message_id,
-          sender: { username: m.sender_name },
-          created_at: m.created_at,
-          content: m.content,
-          reply_to: null,
-          grouped: false,
-          is_deleted: m.is_deleted,
-        }));
-        setMessages(mapped.reverse());
-        setTimeout(() => {
-          scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-        }, 50);
-      })
-      .catch((err) => console.error('ChatArea load error:', err))
-      .finally(() => setLoading(false));
+  useEffect(() => {
+    if (chatId && messages.length > 0) {
+      setTimeout(() => {
+        scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+      }, 50);
+    }
+  }, [chatId, messages.length]);
+
+  useEffect(() => {
+    setParticipantsLoaded(false);
+    setMembers([]);
+    setOtherUser(null);
   }, [chatId]);
 
   useEffect(() => {
     if (!chatId) return;
     const token = localStorage.getItem('access_token');
     const interval = setInterval(async () => {
-      const res = await fetch(`http://localhost:8000/chats/${chatId}/messages`, {
-        headers: { 'Authorization': `Bearer ${token}` },
-      });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (!data.length) return;
-      const last = data[0];
-      onMessageSent?.(chatId, `${last.sender_name}: ${last.content}`);
+      try {
+        const res = await fetch(`http://localhost:8000/chats/${chatId}/messages`, {
+          headers: { 'Authorization': `Bearer ${token}` },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data.length) return;
+        const last = data[0];
+        updateChatPreview?.(chatId, {
+          sender: { username: last.sender_name },
+          content: last.content,
+        });
+      } catch (err) {
+        console.error('Polling error:', err);
+      }
     }, 10000);
     return () => clearInterval(interval);
-  }, [chatId, onMessageSent]);
+  }, [chatId, updateChatPreview]);
 
-  useEffect(() => {
-    if (!chatId) return;
+  const loadParticipants = async () => {
+    if (participantsLoaded || !chatId) return;
     const token = localStorage.getItem('access_token');
     const myId = String(currentUser?.user_id ?? currentUser?.id ?? '');
-  
-    const normalizeUser = (p) => {
-      const src = p.user || p;
-      return {
+
+    try {
+      const res = await fetch(`http://localhost:8000/chats/${chatId}/participants`, {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error('Не удалось загрузить участников');
+      const list = await res.json();
+
+      const norm = list.map((src) => ({
         id: String(src.user_id ?? src.id ?? ''),
         name: [src.first_name, src.last_name].filter(Boolean).join(' ') || src.username || 'Пользователь',
         username: src.username || '',
         birth_date: src.birth_date || '',
         about: src.about || '',
         avatar_url: src.avatar_url || '',
-      };
-    };
-  
-    const pickFrom = (list) => {
-      const norm = (list || []).map(normalizeUser);
+      }));
+
       setMembers(norm);
       if (chat?.type === 'private') {
         setOtherUser(norm.find((u) => u.id !== myId) || null);
       } else {
         setOtherUser(null);
       }
-    };
-  
-    const headers = { 'Authorization': `Bearer ${token}` };
-  
-    fetch(`http://localhost:8000/chats/${chatId}/participants`, { headers })
-      .then((res) => (res.ok ? res.json() : []))
-      .then((list) => {
-        if (Array.isArray(list) && list.length) {
-          pickFrom(list);
-        } else {
-          return fetch(`http://localhost:8000/chats/${chatId}`, { headers })
-            .then((r) => (r.ok ? r.json() : {}))
-            .then((chatData) => pickFrom(chatData.participants || chatData.members || []));
-        }
-      })
-      .catch((err) => console.error('Participants load error:', err));
-  }, [chatId, chat, currentUser]);
+      setParticipantsLoaded(true);
+    } catch (err) {
+      console.error('Participants load error:', err);
+    }
+  };
+
+  const handleInfoOpen = () => {
+    setShowInfo(true);
+    loadParticipants();
+  };
 
   const handleSend = async (content, file) => {
-    if (!content.trim() && !file) return;
+    if ((!content.trim() && !file) || !chatId) return;
     const token = localStorage.getItem('access_token');
+
+    const tempId = `temp-${Date.now()}`;
+    const tempMsg = {
+      message_id: tempId,
+      sender: { username: currentUser?.username || 'You' },
+      created_at: new Date().toISOString(),
+      content: content.trim() || (file ? `📎 ${file.name}` : ''),
+      reply_to: null,
+      grouped: false,
+      is_deleted: false,
+    };
+
+    addMessage(chatId, tempMsg);
+    updateChatPreview(chatId, tempMsg);
+    setTimeout(() => {
+      scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+    }, 50);
 
     try {
       let res;
@@ -133,7 +137,7 @@ function ChatArea({ chat, chatId, currentUser, onMessageSent }) {
 
       if (res.ok) {
         const newMsg = await res.json();
-        const mapped = {
+        const realMsg = {
           message_id: newMsg.message_id,
           sender: { username: newMsg.sender_name },
           created_at: newMsg.created_at,
@@ -142,46 +146,29 @@ function ChatArea({ chat, chatId, currentUser, onMessageSent }) {
           grouped: false,
           is_deleted: false,
         };
-        setMessages((prev) => [...prev, mapped]);
-        const senderName =
-          currentUser?.first_name || currentUser?.username || 'Вы';
-        const preview = content.trim()
-          ? `${senderName}: ${content.trim()}`
-          : `📎 ${file?.name || 'файл'}`;
-        onMessageSent?.(chatId, preview);
-        setTimeout(() => {
-          scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
-        }, 50);
+        replaceMessage(chatId, tempId, realMsg);
+        updateChatPreview(chatId, realMsg);
       }
     } catch (err) {
       console.error('Send error:', err);
     }
   };
 
-  const chatTitle = chat?.name || 'Чат';
-  const chatType = chat?.type || 'group';
-  const participantsCount = chat?.participants_count || 0;
-  const isPrivate = chatType === 'private';
-
   const handleUserClick = async (sender) => {
     if (!sender?.username) return;
-    
-    const token = localStorage.getItem('access_token');
-    
-    const found = members.find(m => m.username === sender.username);
-    
+
+    const found = members.find((m) => m.username === sender.username);
     if (found) {
-      setSelectedUser(found);
       setUserProfile(found);
       setShowUserPanel(true);
       return;
     }
-    
+
+    const token = localStorage.getItem('access_token');
     try {
       const res = await fetch(`http://localhost:8000/users/${sender.username}`, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
-
       if (res.ok) {
         const data = await res.json();
         const normalized = {
@@ -192,7 +179,6 @@ function ChatArea({ chat, chatId, currentUser, onMessageSent }) {
           about: data.about || '',
           avatar_url: data.avatar_url || '',
         };
-        setSelectedUser(normalized);
         setUserProfile(normalized);
         setShowUserPanel(true);
       }
@@ -200,6 +186,11 @@ function ChatArea({ chat, chatId, currentUser, onMessageSent }) {
       console.error('User profile load error:', err);
     }
   };
+
+  const chatTitle = chat?.name || 'Чат';
+  const chatType = chat?.type || 'group';
+  const participantsCount = chat?.participants_count || 0;
+  const isPrivate = chatType === 'private';
 
   if (!chatId) {
     return (
@@ -215,7 +206,7 @@ function ChatArea({ chat, chatId, currentUser, onMessageSent }) {
         <button
           type="button"
           className="chat-area-title chat-area-title--clickable"
-          onClick={() => setShowInfo(true)}
+          onClick={handleInfoOpen}
         >
           {chatTitle}
         </button>
@@ -225,13 +216,13 @@ function ChatArea({ chat, chatId, currentUser, onMessageSent }) {
       </div>
 
       <div className="messages-container" ref={scrollRef}>
-        {loading && messages.length === 0 ? (
-          <div className="messages-loading">Загрузка...</div>
+        {messages.length === 0 ? (
+          <div className="messages-empty">Нет сообщений</div>
         ) : (
           messages.map((msg) => (
-            <Message 
-              key={msg.message_id} 
-              {...msg} 
+            <Message
+              key={msg.message_id}
+              {...msg}
               onUserClick={handleUserClick}
             />
           ))
@@ -310,7 +301,7 @@ function ChatArea({ chat, chatId, currentUser, onMessageSent }) {
           </aside>
         </div>
       )}
-      
+
       {showUserPanel && userProfile && (
         <div className="info-overlay" onClick={() => setShowUserPanel(false)}>
           <aside className="info-panel" onClick={(e) => e.stopPropagation()}>
@@ -335,9 +326,9 @@ function ChatArea({ chat, chatId, currentUser, onMessageSent }) {
                 </span>
               )}
             </div>
-            
+
             <h3 className="info-name-large">{userProfile.name}</h3>
-            
+
             <div className="info-fields">
               <div className="info-field">
                 <span className="info-field-label">имя пользователя</span>

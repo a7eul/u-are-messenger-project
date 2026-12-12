@@ -142,7 +142,6 @@ function CreateGroupModal({ onClose, onCreate, availableUsers }) {
 
         <h2 className="create-chat-title">Новая группа</h2>
 
-        {/* Аватар группы */}
         <label className={`create-chat-avatar ${avatarPreview ? 'has-image' : ''}`} title="Загрузить фото">
           <input
             ref={fileInputRef}
@@ -210,7 +209,7 @@ function CreateGroupModal({ onClose, onCreate, availableUsers }) {
   );
 }
 
-function Sidebar({ activeChatId, onSelectChat, chats, setChats, users }) {
+function Sidebar({ activeChatId, onSelectChat, chats, setChats }) {
   const [creating, setCreating] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -361,7 +360,7 @@ function Sidebar({ activeChatId, onSelectChat, chats, setChats, users }) {
         <CreateGroupModal
           onClose={() => setShowCreateModal(false)}
           onCreate={handleCreateGroup}
-          availableUsers={groupCandidates} 
+          availableUsers={groupCandidates}
         />
       )}
     </aside>

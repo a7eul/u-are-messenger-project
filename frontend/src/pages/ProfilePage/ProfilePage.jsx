@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import NarrowPanel from '../../components/NarrowPanel/NarrowPanel';
 import AvatarCropper from '../../components/AvatarCropper/AvatarCropper';
+import { useAuth } from '../../context/AuthContext';
 import './ProfilePage.css';
 
 function formatDate(isoDate) {
@@ -43,9 +44,8 @@ function EditableField({ label, value, onChange, editing, type = 'text', placeho
 
 function ProfilePage() {
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { currentUser, setCurrentUser, loading } = useAuth();
+  const user = currentUser;
 
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -71,26 +71,10 @@ function ProfilePage() {
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem('access_token');
-    if (!token) {
+    if (!loading && !currentUser) {
       navigate('/login', { replace: true });
-      return;
     }
-
-    fetch('http://localhost:8000/me', {
-      headers: { 'Authorization': `Bearer ${token}` },
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error('Не удалось загрузить профиль');
-        return res.json();
-      })
-      .then(setUser)
-      .catch((err) => {
-        setError(err.message);
-        console.error('Profile load error:', err);
-      })
-      .finally(() => setLoading(false));
-  }, [navigate]);
+  }, [loading, currentUser, navigate]);
 
   const setField = (key) => (val) => setForm((prev) => ({ ...prev, [key]: val }));
 
@@ -146,7 +130,7 @@ function ProfilePage() {
       if (!res.ok) throw new Error('Не удалось сохранить изменения');
 
       const updated = await res.json();
-      setUser((prev) => ({ ...prev, ...updated }));
+      setCurrentUser((prev) => ({ ...prev, ...updated }));
 
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
       previewUrlRef.current = null;
@@ -206,15 +190,7 @@ function ProfilePage() {
     );
   }
 
-  if (error) {
-    return (
-      <div className="profile-page">
-        <header className="profile-header" />
-        <NarrowPanel />
-        <main className="profile-main"><div className="profile-error">Ошибка: {error}</div></main>
-      </div>
-    );
-  }
+  if (!user) return null;
 
   return (
     <div className="profile-page">
